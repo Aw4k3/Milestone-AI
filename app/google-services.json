@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "345050145931",
+    "project_id": "milestone-ai-87178",
+    "storage_bucket": "milestone-ai-87178.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:345050145931:android:041a9a113e86bcc3a5a08e",
+        "android_client_info": {
+          "package_name": "com.aw4ke.milestoneAI"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "345050145931-f6tpfu00j4qm1obuvm6t1hv1q3afpfm6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJENt1yjd-IjKK1e8Aj-97eau6GPBE78Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "345050145931-f6tpfu00j4qm1obuvm6t1hv1q3afpfm6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Milestone AI",
+  "description": "Transform natural language goals into structured, adaptive achievement roadmaps using Gemini with progress tracking, AI mentorship, and notifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
