@@ -49,6 +49,37 @@ object GeminiClient {
      * Enforces the JSON schema defined in the Master Prompt using standard text contents with JSON mode response configuration.
      */
     suspend fun generateRoadmap(goal: String, durationMonths: Int, notificationInterval: String): String = withContext(Dispatchers.IO) {
+        val backendUrl = try { BuildConfig.BACKEND_API_URL } catch (e: Exception) { "" }
+        if (!backendUrl.isNullOrBlank() && backendUrl != "USE_CLIENT_DIRECT") {
+            val endpoint = if (backendUrl.endsWith("/")) "${backendUrl}roadmap/generate" else "$backendUrl/roadmap/generate"
+            val payload = JSONObject().apply {
+                put("goal", goal)
+                put("durationMonths", durationMonths)
+                put("notificationInterval", notificationInterval)
+            }
+            val requestBody = payload.toString().toRequestBody("application/json".toMediaType())
+            val request = Request.Builder()
+                .url(endpoint)
+                .post(requestBody)
+                .build()
+            
+            try {
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val errorMsg = response.body?.string() ?: ""
+                        throw Exception("Backend API call failed: ${response.code} - $errorMsg")
+                    }
+                    val bodyString = response.body?.string() ?: throw Exception("Empty response from backend")
+                    Log.d(TAG, "Response from secure backend generate: $bodyString")
+                    
+                    // Since backend returns direct JSON of the roadmap object, return it directly
+                    return@withContext bodyString
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error generating roadmap via backend, falling back: ${e.message}", e)
+            }
+        }
+
         val apiKey = getApiKey()
         val url = "$BASE_URL$MODEL_GENERATE:generateContent?key=$apiKey"
 
@@ -173,6 +204,33 @@ object GeminiClient {
      * Recommends a realistic duration in months based on the goal.
      */
     suspend fun recommendDuration(goal: String): String = withContext(Dispatchers.IO) {
+        val backendUrl = try { BuildConfig.BACKEND_API_URL } catch (e: Exception) { "" }
+        if (!backendUrl.isNullOrBlank() && backendUrl != "USE_CLIENT_DIRECT") {
+            val endpoint = if (backendUrl.endsWith("/")) "${backendUrl}roadmap/recommend" else "$backendUrl/roadmap/recommend"
+            val payload = JSONObject().apply {
+                put("goal", goal)
+            }
+            val requestBody = payload.toString().toRequestBody("application/json".toMediaType())
+            val request = Request.Builder()
+                .url(endpoint)
+                .post(requestBody)
+                .build()
+            
+            try {
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val errorMsg = response.body?.string() ?: ""
+                        throw Exception("Backend API call failed: ${response.code} - $errorMsg")
+                    }
+                    val bodyString = response.body?.string() ?: throw Exception("Empty response from backend")
+                    Log.d(TAG, "Response from secure backend recommend: $bodyString")
+                    return@withContext bodyString
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error recommending duration via backend, falling back: ${e.message}", e)
+            }
+        }
+
         val apiKey = getApiKey()
         val url = "$BASE_URL$MODEL_GENERATE:generateContent?key=$apiKey"
 
@@ -246,6 +304,51 @@ object GeminiClient {
         history: List<Pair<String, String>>, // sender (USER or MENTOR) to text
         latestMessage: String
     ): Flow<String> = flow {
+        val backendUrl = try { BuildConfig.BACKEND_API_URL } catch (e: Exception) { "" }
+        if (!backendUrl.isNullOrBlank() && backendUrl != "USE_CLIENT_DIRECT") {
+            val endpoint = if (backendUrl.endsWith("/")) "${backendUrl}mentor/chat" else "$backendUrl/mentor/chat"
+            
+            val historyJson = JSONArray()
+            history.forEach { (sender, text) ->
+                historyJson.put(JSONArray().apply {
+                    put(sender)
+                    put(text)
+                })
+            }
+
+            val payload = JSONObject().apply {
+                put("goal", goal)
+                put("currentMilestoneTitle", currentMilestoneTitle)
+                put("progress", progress.toDouble())
+                put("history", historyJson)
+                put("latestMessage", latestMessage)
+            }
+
+            val requestBody = payload.toString().toRequestBody("application/json".toMediaType())
+            val request = Request.Builder()
+                .url(endpoint)
+                .post(requestBody)
+                .build()
+
+            try {
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val body = response.body?.string() ?: ""
+                        throw Exception("Backend chat failed: ${response.code} - $body")
+                    }
+                    val bodyString = response.body?.string() ?: throw Exception("Empty response from backend chat")
+                    val responseJson = JSONObject(bodyString)
+                    val reply = responseJson.optString("response", "")
+                    if (reply.isNotEmpty()) {
+                        emit(reply)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error in backend streamChatResponse: ${e.message}", e)
+            }
+            return@flow
+        }
+
         val apiKey = getApiKey()
         // we use streamGenerateContent
         val url = "$BASE_URL$MODEL_CHAT:streamGenerateContent?key=$apiKey"
@@ -347,4 +450,5 @@ object GeminiClient {
             throw e
         }
     }.flowOn(Dispatchers.IO)
+
 }
